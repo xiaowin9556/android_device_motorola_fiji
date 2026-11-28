@@ -22,3 +22,8 @@ This is an early bring-up tree, not a boot-tested Android 15 port. The stock is 
 
 Motorola source: https://github.com/MotorolaMobilityLLC/kernel-mtk/tree/Pie-9-release-POES
 The local manifest snippet in manifests/fiji-kernel.xml places it at kernel/motorola/fiji.
+
+
+## Stock recovery layout
+
+The stock scatter table lists `boot_a` and `boot_b` but no standalone `recovery` partition. The ROM package includes `ramdisk-recovery.img`. Keep `BOARD_USES_RECOVERY_AS_BOOT := true` for this A/B layout; the `/recovery` line in the vendor fstab is not evidence of a dedicated partition.
