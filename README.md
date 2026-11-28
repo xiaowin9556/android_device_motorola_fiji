@@ -14,6 +14,7 @@ Motorola stock build POES29.288-60-6-1-15.
 - Kernel target is ARM64 with Motorola's `fiji_64_defconfig`.
 - The stale prebuilt zImage-dtb was omitted; this repository has no kernel binary or proprietary vendor blobs.
 - Recovery fstab follows stock slot selection, product, F2FS and AES-256-XTS settings.
+- Stock scatter defines `dtbo_a` and `dtbo_b` as 8 MiB each; `BOARD_DTBOIMG_PARTITION_SIZE` matches that limit. DTBO generation and OTA integration remain unverified, so `dtbo` is not listed in `AB_OTA_PARTITIONS` yet.
 - The GitHub Actions workflow is manual-dispatch and kernel-only; it does not build the ROM.
 
 This is an early bring-up tree, not a boot-tested Android 15 port. The stock is Android 9 with Linux 4.9.117; Android 15 kernel compatibility work, vendor interface validation, SELinux policy, and proprietary symlink/required-file validation remain. Do not treat a kernel workflow artifact as a flashable boot image.
