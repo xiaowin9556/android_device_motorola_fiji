@@ -102,3 +102,6 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy
 BOARD_VNDK_VERSION := current
 TARGET_COPY_OUT_VENDOR := vendor
 PRODUCT_FULL_TREBLE_OVERRIDE := true
+
+# Match the SELinux policy version declared by stock (28.0)
+BOARD_SEPOLICY_VERS := 28.0
