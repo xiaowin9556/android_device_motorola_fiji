@@ -77,6 +77,12 @@ jobs:
 
           eint_path = Path("tools/dct/data/EintData.py")
           eint_source = eint_path.read_text()
+          shadowed_builtin_call = "list(EintData._mode_map.keys())"
+          if shadowed_builtin_call not in eint_source:
+              raise SystemExit("Could not find shadowed list() call in EintData.py")
+          eint_source = eint_source.replace(
+              shadowed_builtin_call, "EintData._mode_map.keys()", 1
+          )
           converted_loop = "for (key, value) in list(map.items()):"
           if converted_loop not in eint_source:
               raise SystemExit("Could not find converted EintData loop")
