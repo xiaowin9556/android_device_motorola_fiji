@@ -85,6 +85,22 @@ jobs:
           )
           PY
 
+      - name: Apply Python 3 configparser compatibility to build tools
+        working-directory: kernel
+        run: |
+          mkdir -p python-compat
+          cat > python-compat/sitecustomize.py <<'PYTHON'
+          import configparser
+
+          class LegacyConfigParser(configparser.ConfigParser):
+              def __init__(self, *args, **kwargs):
+                  kwargs.setdefault("strict", False)
+                  super().__init__(*args, **kwargs)
+
+          configparser.ConfigParser = LegacyConfigParser
+          PYTHON
+          echo "PYTHONPATH=$PWD/python-compat${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
+
       - name: Build kernel and device trees
         working-directory: kernel
         run: make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
