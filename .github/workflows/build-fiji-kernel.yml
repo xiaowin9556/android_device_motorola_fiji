@@ -29,6 +29,16 @@ jobs:
         working-directory: kernel
         run: make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- fiji_64_defconfig
 
+      - name: Enable fiji_64 device tree overlay output
+        working-directory: kernel
+        run: |
+          scripts/config --file out/.config \
+            -e BUILD_ARM64_DTB_OVERLAY_IMAGE \
+            --set-str BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES "mediatek/fiji_64"
+          make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -q '^CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE=y$' out/.config
+          grep -q '^CONFIG_BUILD_ARM64_DTB_OVERLAY_IMAGE_NAMES="mediatek/fiji_64"$' out/.config
+
       - name: Convert legacy MediaTek DCT helpers to Python 3
         working-directory: kernel
         run: |
@@ -78,5 +88,4 @@ jobs:
             kernel/out/arch/arm64/boot/Image.gz
             kernel/out/arch/arm64/boot/Image.gz-dtb
             kernel/out/arch/arm64/boot/dts/mediatek/*.dtb
-            kernel/out/arch/arm64/boot/dts/mediatek/*.dtbo
             kernel/out/.config
