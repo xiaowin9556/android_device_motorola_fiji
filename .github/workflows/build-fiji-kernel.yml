@@ -51,6 +51,9 @@ jobs:
           marker = "import os, sys\n"
           compatibility = (
               marker
+              + "import builtins\n"
+              + "if not hasattr(builtins, 'cmp'):\n"
+              + "    builtins.cmp = lambda a, b: (a > b) - (a < b)\n"
               + "import string\n"
               + "string.atoi = int\n"
               + "string.atol = int\n"
