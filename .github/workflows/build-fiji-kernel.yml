@@ -114,7 +114,7 @@ jobs:
 
       - name: Build kernel and device trees
         working-directory: kernel
-        run: KCFLAGS=-Wno-error make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
+        run: KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation" make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
 
       - name: Save build outputs
         uses: actions/upload-artifact@v6
