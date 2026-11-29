@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <!-- AOSP android13-release snapshot; not included by LineageOS 22.2. -->
+    <project name="platform/prebuilts/vndk/v28"
+             path="prebuilts/vndk/v28"
+             remote="aosp"
+             revision="d3db7391d4464cf07cafae89028cbaaa6341d8d6" />
+</manifest>

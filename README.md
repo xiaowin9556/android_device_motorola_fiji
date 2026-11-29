@@ -30,10 +30,28 @@ vendor's `28.0` policy version does not provide Android 15 policy compatibility.
 The stock build description uses the current `BuildDesc` property override;
 the legacy `PRIVATE_BUILD_DESC` key is rejected by LineageOS 22.2's property generator.
 
+LineageOS 22.2 does not sync the VNDK 28 snapshot required by this product.
+Copy `manifests/fiji-vndk.xml` into `.repo/local_manifests/` in your Android
+checkout and run `repo sync prebuilts/vndk/v28`. The manifest pins AOSP's
+Android 13 snapshot, and `Android.bp` declares the matching
+`com.android.vndk.v28` APEX using the platform VNDK defaults. This restores
+the dependency; it does not validate stock HAL compatibility with Android 15.
+
 ## Kernel source
 
 Motorola source: https://github.com/MotorolaMobilityLLC/kernel-mtk/tree/Pie-9-release-POES
 The local manifest snippet in manifests/fiji-kernel.xml places it at kernel/motorola/fiji.
+
+For a local ROM/kernel build, apply the same source fixes used by Actions from
+the Android checkout root after syncing the kernel:
+
+```sh
+git -C kernel/motorola/fiji apply --check "$PWD"/device/motorola/fiji/patches/kernel/*.patch
+git -C kernel/motorola/fiji apply "$PWD"/device/motorola/fiji/patches/kernel/*.patch
+```
+
+The workflow's Python 3 DCT conversion and host-compiler compatibility steps
+are still specific to its Ubuntu build environment.
 
 
 ## Stock recovery layout
