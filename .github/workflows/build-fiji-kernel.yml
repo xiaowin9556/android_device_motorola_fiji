@@ -11,6 +11,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 360
     steps:
+      - name: Check out device tree build fixes
+        uses: actions/checkout@v7
+        with:
+          path: device-tree
+          persist-credentials: false
+
       - name: Check out Motorola kernel source
         uses: actions/checkout@v7
         with:
@@ -18,6 +24,13 @@ jobs:
           ref: Pie-9-release-POES
           path: kernel
           fetch-depth: 1
+          persist-credentials: false
+
+      - name: Apply kernel build fixes
+        working-directory: kernel
+        run: |
+          git apply --check ../device-tree/patches/kernel/*.patch
+          git apply ../device-tree/patches/kernel/*.patch
 
       - name: Install build dependencies
         run: |
@@ -114,7 +127,24 @@ jobs:
 
       - name: Build kernel and device trees
         working-directory: kernel
-        run: KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation -Wno-error=packed-not-aligned -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member" make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
+        env:
+          KCFLAGS: >-
+            -Wno-error=array-bounds -Wno-error=maybe-uninitialized
+            -Wno-error=stringop-truncation -Wno-error=packed-not-aligned
+            -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member
+        run: |
+          set -o pipefail
+          make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs 2>&1 | tee build.log
+
+      - name: Save build diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: fiji_64-kernel-diagnostics
+          if-no-files-found: warn
+          path: |
+            kernel/build.log
+            kernel/out/.config
 
       - name: Save build outputs
         uses: actions/upload-artifact@v6
