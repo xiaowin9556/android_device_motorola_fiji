@@ -1,0 +1,19 @@
+diff --git a/drivers/input/keyboard/mediatek/mt6765/hal_kpd.c b/drivers/input/keyboard/mediatek/mt6765/hal_kpd.c
+index da0341bff..d1b48169a 100644
+--- a/drivers/input/keyboard/mediatek/mt6765/hal_kpd.c
++++ b/drivers/input/keyboard/mediatek/mt6765/hal_kpd.c
+@@ -157,10 +157,11 @@ void kpd_init_keymap_state(u16 keymap_state[])
+ {
+ 	int i = 0;
+ 
+-	for (i = 0; i < KPD_NUM_MEMS; i++)
++	for (i = 0; i < KPD_NUM_MEMS; i++) {
+ 		keymap_state[i] = kpd_keymap_state[i];
+-		kpd_info("init_keymap_state done: %x %x %x %x %x!\n",
+-			keymap_state[0], keymap_state[1], keymap_state[2],
++	}
++	kpd_info("init_keymap_state done: %x %x %x %x %x!\n",
++		 keymap_state[0], keymap_state[1], keymap_state[2],
+ 		 keymap_state[3], keymap_state[4]);
+ }
+ 
