@@ -1,0 +1,43 @@
+diff --git a/drivers/input/fingerprint/focaltech/ff_ctl.c b/drivers/input/fingerprint/focaltech/ff_ctl.c
+index 63d62af53..26cc531fe 100644
+--- a/drivers/input/fingerprint/focaltech/ff_ctl.c
++++ b/drivers/input/fingerprint/focaltech/ff_ctl.c
+@@ -272,16 +272,18 @@ static const char *ff_ctl_get_version(void)
+ 
+ 	/* Version info. */
+ 	version[0] = '\0';
+-	strcat(version, FF_DRV_VERSION);
++	strlcpy(version, FF_DRV_VERSION, sizeof(version));
+ #ifdef __FF_SVN_REV
+ 	if (strlen(__FF_SVN_REV) > 0) {
+-		sprintf(version, "%s-r%s", version, __FF_SVN_REV);
++		strlcat(version, "-r", sizeof(version));
++		strlcat(version, __FF_SVN_REV, sizeof(version));
+ 	}
+ #endif
+ #ifdef __FF_BUILD_DATE
+-	strcat(version, "-"__FF_BUILD_DATE);
++	strlcat(version, "-"__FF_BUILD_DATE, sizeof(version));
+ #endif
+-	sprintf(version, "%s-%s", version, ff_ctl_arch_str());
++	strlcat(version, "-", sizeof(version));
++	strlcat(version, ff_ctl_arch_str(), sizeof(version));
+ 	FF_LOGD("version: '%s'.", version);
+ 
+ 	FF_LOGV("'%s' leave.", __func__);
+diff --git a/net/netfilter/nf_conntrack_core.c b/net/netfilter/nf_conntrack_core.c
+index 06ff50e98..5d1c9dd2f 100644
+--- a/net/netfilter/nf_conntrack_core.c
++++ b/net/netfilter/nf_conntrack_core.c
+@@ -1070,9 +1070,9 @@ __nf_conntrack_alloc(struct net *net,
+ 	*(unsigned long *)(&ct->tuplehash[IP_CT_DIR_REPLY].hnnode.pprev) = hash;
+ 	ct->status = 0;
+ 	write_pnet(&ct->ct_net, net);
+-	memset(&ct->__nfct_init_offset[0], 0,
++	memset((char *)ct + offsetof(struct nf_conn, __nfct_init_offset), 0,
+ 	       offsetof(struct nf_conn, proto) -
+-	       offsetof(struct nf_conn, __nfct_init_offset[0]));
++	       offsetof(struct nf_conn, __nfct_init_offset));
+ 
+ 	nf_ct_zone_add(ct, zone);
+ 
