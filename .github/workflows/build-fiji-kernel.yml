@@ -107,6 +107,11 @@ jobs:
           PYTHON
           echo "PYTHONPATH=$PWD/python-compat${PYTHONPATH:+:$PYTHONPATH}" >> "$GITHUB_ENV"
 
+      - name: Remove duplicate DTC location declaration for modern GCC
+        working-directory: kernel
+        run: |
+          grep -Z -l -r -E '^YYLTYPE yylloc;$' scripts/dtc | xargs -0 -r sed -i '/^YYLTYPE yylloc;$/d'
+
       - name: Build kernel and device trees
         working-directory: kernel
         run: make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
