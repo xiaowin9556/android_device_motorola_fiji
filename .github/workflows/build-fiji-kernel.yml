@@ -15,7 +15,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: MotorolaMobilityLLC/kernel-mtk
-          ref: Pie-9-release-POES
+          ref: 4bd209ba525039bf48dab156dddbb736da1551df
           path: kernel
           fetch-depth: 1
 
@@ -151,17 +151,29 @@ jobs:
           ]
           for filename, old, new in patches:
               path = Path(filename)
-              source = path.read_text()
+              source = path.read_bytes()
+              old = old.encode("ascii")
+              new = new.encode("ascii")
               if source.count(old) != 1:
                   raise SystemExit(f"Expected one patch target in {filename}: {old}")
-              path.write_text(source.replace(old, new, 1))
+              path.write_bytes(source.replace(old, new, 1))
+          path = Path("drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_ex_fun.c")
+          source = path.read_bytes()
+          old = b"snprintf(buf + count, PAGE_SIZE,"
+          if old not in source:
+              raise SystemExit("FocalTech sysfs formatting target not found")
+          source = source.replace(old, b"scnprintf(buf + count, PAGE_SIZE - count,")
+          path.write_bytes(source)
           PY
 
       - name: Build kernel and device trees
         working-directory: kernel
-        run: KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation -Wno-error=packed-not-aligned -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member -Wno-error=zero-length-bounds" make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
+        run: |
+          set -o pipefail
+          KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation -Wno-error=packed-not-aligned -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member -Wno-error=zero-length-bounds" make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs 2>&1 | tee out/build.log
 
       - name: Save build outputs
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: fiji_64-kernel-Pie-9-release-POES
@@ -172,3 +184,4 @@ jobs:
             kernel/out/arch/arm64/boot/Image.gz-dtb
             kernel/out/arch/arm64/boot/dts/mediatek/*.dtb
             kernel/out/.config
+            kernel/out/build.log
