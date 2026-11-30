@@ -18,7 +18,11 @@ portability checks, one preprocessor configuration per translation unit, and
 reduced branch-analysis limits. This is exploratory analysis without a complete
 kernel compilation database: kernel-specific macros can prevent parsing and
 GNU C extensions produce portability warnings. Findings require manual review;
-files/configurations the tool cannot parse are not validated.
+files/configurations the tool cannot parse are not validated. The individual
+analyses of `drivers/misc/mediatek/base/power/spm/mt6761/mtk_spm_fs.c` and its
+`mt6765` counterpart were stopped after several minutes without completing;
+these power-management files remain inconclusive. They are excluded from the
+repeatable broad command below, and still included in the pattern inventory.
 
 Priorities for manual review were the fiji defconfig, the compiler failure logs,
 and matching touchscreen, input, sensor, and memory-boundary code. Platform
@@ -51,7 +55,10 @@ After applying all patches to the kernel checkout:
 python3 tests/test-driver-fixes.py /path/to/kernel
 python3 scripts/scan-driver-patterns.py /path/to/kernel > driver-patterns.json
 cppcheck --check-level=reduced --enable=warning,portability --max-configs=1 --library=posix \
-    --template=gcc --quiet -j3 /path/to/kernel/drivers /path/to/kernel/sound \
+    --template=gcc --quiet -j3 \
+    -i /path/to/kernel/drivers/misc/mediatek/base/power/spm/mt6761/mtk_spm_fs.c \
+    -i /path/to/kernel/drivers/misc/mediatek/base/power/spm/mt6765/mtk_spm_fs.c \
+    /path/to/kernel/drivers /path/to/kernel/sound \
     2> driver-cppcheck.log
 ```
 
