@@ -112,6 +112,47 @@ jobs:
         run: |
           grep -Z -l -r -E '^YYLTYPE yylloc;$' scripts/dtc | xargs -0 -r sed -i '/^YYLTYPE yylloc;$/d'
 
+      - name: Fix bounded string operations in legacy kernel
+        working-directory: kernel
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          
+          patches = [
+              [
+                  "drivers/input/fingerprint/focaltech/ff_ctl.c",
+                  "strcat(version, FF_DRV_VERSION);",
+                  "strlcpy(version, FF_DRV_VERSION, sizeof(version));"
+              ],
+              [
+                  "drivers/input/fingerprint/focaltech/ff_ctl.c",
+                  "sprintf(version, \"%s-r%s\", version, __FF_SVN_REV);",
+                  "strlcat(version, \"-r\", sizeof(version));\n\t\tstrlcat(version, __FF_SVN_REV, sizeof(version));"
+              ],
+              [
+                  "drivers/input/fingerprint/focaltech/ff_ctl.c",
+                  "strcat(version, \"-\"__FF_BUILD_DATE);",
+                  "strlcat(version, \"-\"__FF_BUILD_DATE, sizeof(version));"
+              ],
+              [
+                  "drivers/input/fingerprint/focaltech/ff_ctl.c",
+                  "sprintf(version, \"%s-%s\", version, ff_ctl_arch_str());",
+                  "strlcat(version, \"-\", sizeof(version));\n\tstrlcat(version, ff_ctl_arch_str(), sizeof(version));"
+              ],
+              [
+                  "net/ipv4/ip_tunnel.c",
+                  "strncat(name, \"%d\", 2);",
+                  "strlcat(name, \"%d\", sizeof(name));"
+              ]
+          ]
+          for filename, old, new in patches:
+              path = Path(filename)
+              source = path.read_text()
+              if source.count(old) != 1:
+                  raise SystemExit(f"Expected one patch target in {filename}: {old}")
+              path.write_text(source.replace(old, new, 1))
+          PY
+
       - name: Build kernel and device trees
         working-directory: kernel
         run: KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation -Wno-error=packed-not-aligned -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member" make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs
