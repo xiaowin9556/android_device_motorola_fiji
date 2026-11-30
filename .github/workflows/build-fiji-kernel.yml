@@ -180,6 +180,19 @@ jobs:
           section = section.replace(b"sprintf(buf_temp,", b"scnprintf(buf_temp, sizeof(buf_temp),")
           section = section.replace(b"char buf_temp[128] = { 0 };", b"char buf_temp[128] = { 0 };\n\tbuf[0] = '\\0';")
           path.write_bytes(source[:start] + section + source[end:])
+          path = Path("drivers/misc/mediatek/auxadc/mtk_auxadc.c")
+          source = path.read_bytes()
+          start = source.index(b"static ssize_t show_AUXADC_channel(")
+          end = source.index(b"static int dbug_thread(", start)
+          section = source[start:end]
+          old = b"strncat(buf, tmp_buf, strlen(tmp_buf));"
+          if section.count(old) != 4:
+              raise SystemExit("Unexpected AUXADC concatenation count")
+          section = section.replace(old, b"strlcat(buf, tmp_buf, PAGE_SIZE);")
+          section = section.replace(b"char tmp_buf[256];", b"char tmp_buf[256];\n\tbuf[0] = '\\0';")
+          section = section.replace(b"snprintf(tmp_buf, 255,", b"scnprintf(tmp_buf, sizeof(tmp_buf),")
+          section = section.replace(b"sprintf(tmp_buf,", b"scnprintf(tmp_buf, sizeof(tmp_buf),")
+          path.write_bytes(source[:start] + section + source[end:])
           PY
 
       - name: Build kernel and device trees
