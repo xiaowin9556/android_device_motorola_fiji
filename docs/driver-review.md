@@ -15,7 +15,7 @@ a match is a review candidate, not a confirmed defect.
 
 Cppcheck 2.17.1 is also used across `drivers/` and `sound/`, with warning and
 portability checks, one preprocessor configuration per translation unit, and
-normal branch-analysis limits. This is exploratory analysis without a complete
+reduced branch-analysis limits. This is exploratory analysis without a complete
 kernel compilation database: kernel-specific macros can prevent parsing and
 GNU C extensions produce portability warnings. Findings require manual review;
 files/configurations the tool cannot parse are not validated.
@@ -34,7 +34,7 @@ automated sweep; their hardware behavior has not been tested.
 | Ilitek CSV names | A 1 MiB CSV-data capacity is used for 128-byte filename/frame buffers | Use each destination's actual size |
 | Ilitek result/proc output | `snprintf` counts beyond actual writes; delta output starts at the user's read-size offset; copies ignore the requested read length | Count actual output and use `simple_read_from_buffer` for the affected proc readers |
 | Three Focaltech variants | Diagnostic appends pass a full page after a buffer offset; reset commands stage unbounded input in smaller arrays | Append with remaining capacity and compare the fixed reset command directly within received input |
-| Focaltech filenames | Firmware stores use page-sized string copies into smaller names; the factory-test store lacks length validation | Copy the validated byte count and validate the test filename before indexing/copying |
+| Focaltech filenames | Firmware stores use page-sized string copies into smaller names; the factory-test store lacks length validation | Copy the validated byte count and validate the test filename before indexing/copying, and reject joined paths that exceed their buffers |
 | Virtual-key setup | Unchecked signed key count controls fixed-array copies | Reject invalid counts/pointers and use element sizes |
 | Step-sign sensor sysfs | Output buffer is read without first being initialized, with overlapping formatting | Return `-EOPNOTSUPP` for this unimplemented read instead of producing undefined data |
 | MSG28xx notch table | Loop bound uses 40 bytes for a 10-element integer array | Use `ARRAY_SIZE` |
@@ -50,15 +50,17 @@ After applying all patches to the kernel checkout:
 ```sh
 python3 tests/test-driver-fixes.py /path/to/kernel
 python3 scripts/scan-driver-patterns.py /path/to/kernel > driver-patterns.json
-cppcheck --enable=warning,portability --max-configs=1 --library=posix \
+cppcheck --check-level=reduced --enable=warning,portability --max-configs=1 --library=posix \
     --template=gcc --quiet -j3 /path/to/kernel/drivers /path/to/kernel/sound \
     2> driver-cppcheck.log
 ```
 
 The host tests extract the patched functions instead of copying their
-implementations. Seven cases cover Ilitek index/reset/page boundaries,
+implementations. Eight cases cover Ilitek index/reset/page boundaries,
 Focaltech read/write diagnostic truncation in three variants, invalid key counts,
-Ilitek proc reads with small caller buffers, and the MSG28xx notch lookup.
+Ilitek proc reads with small caller buffers, the MSG28xx notch lookup, and long Focaltech INI/result paths.
+The entire nine-patch series was also applied together to clean Motorola source,
+and all eight tests passed against that reconstructed tree.
 They compile with warnings as errors, AddressSanitizer, and UBSan. Hardware I/O
 and kernel locks are stubbed. They do not replace an ARM64 kernel build.
 

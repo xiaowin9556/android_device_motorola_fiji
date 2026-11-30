@@ -215,6 +215,48 @@ int main(void) {
 }
 '''
 
+ini = 'drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c'
+factory = 'drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test.c'
+cases['focaltech-file-paths'] = common + r'''
+#include <fcntl.h>
+#define FTS_TEST_FUNC_ENTER() ((void)0)
+#define FTS_TEST_FUNC_EXIT() ((void)0)
+#define FTS_TEST_ERROR(...) ((void)0)
+#define FTS_INI_FILE_PATH "/sdcard/"
+#define FTS_DATA_FILE_PATH "/sdcard/"
+#define IS_ERR(p) (!(p))
+#define KERNEL_DS 0
+typedef int mm_segment_t;
+struct inode { off_t i_size; } inode={3};
+struct file { struct inode *f_inode; } file={&inode};
+static int opened;
+static struct file *filp_open(const char *path, int a, int b) {
+    (void)a; (void)b; assert(strlen(path)<128); opened++; return &file;
+}
+static void filp_close(struct file *f, void *p) { (void)f; (void)p; }
+static mm_segment_t get_fs(void) { return 0; }
+static void set_fs(mm_segment_t fs) { (void)fs; }
+static void vfs_read(struct file *f, char *buf, size_t n, loff_t *pos) {
+    (void)f; (void)pos; assert(n==3); memcpy(buf,"abc",n);
+}
+static void vfs_write(struct file *f, char *buf, size_t n, loff_t *pos) {
+    (void)f; (void)buf; (void)n; (void)pos;
+}
+''' + function(ini, 'static int fts_test_get_ini_size(') + '\n' + function(ini, 'static int fts_test_read_ini_data(') + '\n' + function(factory, 'static int fts_test_save_test_data(') + r'''
+int main(void) {
+    char name[128], buf[3]; memset(name,'x',127); name[127]=0;
+    assert(fts_test_get_ini_size(name)==-ENAMETOOLONG);
+    assert(fts_test_read_ini_data(name,buf)==-ENAMETOOLONG);
+    assert(fts_test_save_test_data(name,buf,3)==-ENAMETOOLONG);
+    assert(opened==0);
+    assert(fts_test_get_ini_size("fiji.ini")==3);
+    assert(fts_test_read_ini_data("fiji.ini",buf)==0 && !memcmp(buf,"abc",3));
+    assert(fts_test_save_test_data("fiji.csv",buf,3)==0);
+    assert(opened==3);
+    return 0;
+}
+'''
+
 with tempfile.TemporaryDirectory(prefix='fiji-driver-tests-') as folder:
     for name, source in cases.items():
         path = pathlib.Path(folder) / f'{name}.c'

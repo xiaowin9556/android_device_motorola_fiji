@@ -841,7 +841,17 @@ diff --git a/drivers/input/touchscreen/mediatek/focaltech_fhd_touch/focaltech_ex
 diff --git a/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test.c b/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test.c
 --- a/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test.c
 +++ b/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test.c
-@@ -1980,8 +1980,10 @@
+@@ -1125,7 +1125,8 @@
+ 
+     FTS_TEST_FUNC_ENTER();
+     memset(filepath, 0, sizeof(filepath));
+-    sprintf(filepath, "%s%s", FTS_DATA_FILE_PATH, file_name);
++    if (snprintf(filepath, sizeof(filepath), "%s%s", FTS_DATA_FILE_PATH, file_name) >= (int)sizeof(filepath))
++        return -ENAMETOOLONG;
+     if (NULL == pfile) {
+         pfile = filp_open(filepath, O_TRUNC | O_CREAT | O_RDWR, 0);
+     }
+@@ -1980,8 +1981,10 @@
      }
  
      input_dev = ts_data->input_dev;
@@ -854,3 +864,26 @@ diff --git a/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/f
      fwname[count - 1] = '\0';
      FTS_TEST_DBG("fwname:%s.", fwname);
  
+diff --git a/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c b/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c
+--- a/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c
++++ b/drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c
+@@ -202,7 +202,8 @@
+     FTS_TEST_FUNC_ENTER();
+ 
+     memset(filepath, 0, sizeof(filepath));
+-    sprintf(filepath, "%s%s", FTS_INI_FILE_PATH, config_name);
++    if (snprintf(filepath, sizeof(filepath), "%s%s", FTS_INI_FILE_PATH, config_name) >= (int)sizeof(filepath))
++        return -ENAMETOOLONG;
+ 
+     if (NULL == pfile)
+         pfile = filp_open(filepath, O_RDONLY, 0);
+@@ -237,7 +238,8 @@
+     FTS_TEST_FUNC_ENTER();
+ 
+     memset(filepath, 0, sizeof(filepath));
+-    sprintf(filepath, "%s%s", FTS_INI_FILE_PATH, config_name);
++    if (snprintf(filepath, sizeof(filepath), "%s%s", FTS_INI_FILE_PATH, config_name) >= (int)sizeof(filepath))
++        return -ENAMETOOLONG;
+     if (NULL == pfile) {
+         pfile = filp_open(filepath, O_RDONLY, 0);
+     }
