@@ -145,6 +145,7 @@ jobs:
         with:
           name: fiji_64-kernel-diagnostics
           if-no-files-found: warn
+          include-hidden-files: true
           path: |
             kernel/build.log
             kernel/out/.config
@@ -154,6 +155,7 @@ jobs:
         with:
           name: fiji_64-kernel-Pie-9-release-POES
           if-no-files-found: error
+          include-hidden-files: true
           path: |
             kernel/out/arch/arm64/boot/Image
             kernel/out/arch/arm64/boot/Image.gz
