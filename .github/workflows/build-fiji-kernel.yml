@@ -119,6 +119,8 @@ jobs:
           from pathlib import Path
           
           patches = [
+              ["drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c","memset(ri.index, 0x0, MP_TEST_ITEM);","memset(ri.index, 0, sizeof(ri.index));"],
+              ["drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c","if (ri.count > MP_TEST_ITEM) {","if (ri.count >= MP_TEST_ITEM) {"],
               ["drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c","if  ((cs == '\\0') || (ct == '\\0'))","if ((cs == NULL) || (ct == NULL))"],
               ["drivers/input/touchscreen/mediatek/tpd_button.c","for (i = 0, j = 0; i < tpd_keycnt; i++)","for (i = 0, j = 0; i < tpd_keycnt && j < PAGE_SIZE - 1; i++)"],
               ["drivers/input/touchscreen/mediatek/tpd_button.c","j += snprintf(buf+j, PAGE_SIZE-j, \"%s%s:%d:%d:%d:%d:%d%s\", buf,","j += scnprintf(buf+j, PAGE_SIZE-j, \"%s:%d:%d:%d:%d:%d%s\","],
