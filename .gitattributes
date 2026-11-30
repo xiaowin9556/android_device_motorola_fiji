@@ -1,0 +1,2 @@
+# Unified diffs contain a space prefix before context lines and blank lines.
+*.patch -whitespace

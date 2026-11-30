@@ -1,6 +1,15 @@
 // SPDX-FileCopyrightText: 2026 The fiji device tree contributors
 // SPDX-License-Identifier: Apache-2.0
 
+// Android 15 no longer declares the Android 9 VNDK APEX. Its libraries come
+// from the AOSP snapshot added by manifests/fiji-vndk.xml.
+apex_vndk {
+    name: "com.android.vndk.v28",
+    defaults: ["vndk-apex-defaults"],
+    vndk_version: "28",
+    system_ext_specific: true,
+}
+
 install_symlink {
     name: "vendor_elabel",
     soc_specific: true,

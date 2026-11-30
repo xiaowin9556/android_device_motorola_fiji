@@ -1,0 +1,20 @@
+From: fiji device tree contributors
+Subject: [PATCH] net: ip_tunnel: bound the name suffix append by buffer size
+
+GCC 11 rejects strncat(name, "%d", 2) with -Werror=stringop-overflow
+because the bound equals the source length. The existing kind length check
+reserves room for the suffix and terminator; use strlcat with the actual
+destination capacity, preserving the generated interface name.
+
+diff --git a/net/ipv4/ip_tunnel.c b/net/ipv4/ip_tunnel.c
+--- a/net/ipv4/ip_tunnel.c
++++ b/net/ipv4/ip_tunnel.c
+@@ -262,7 +262,7 @@ static struct net_device *__ip_tunnel_create(struct net *net,
+ 		if (strlen(ops->kind) > (IFNAMSIZ - 3))
+ 			goto failed;
+ 		strlcpy(name, ops->kind, IFNAMSIZ);
+-		strncat(name, "%d", 2);
++		strlcat(name, "%d", sizeof(name));
+ 	}
+ 
+ 	ASSERT_RTNL();

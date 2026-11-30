@@ -72,7 +72,6 @@ AB_OTA_PARTITIONS := boot system vendor product
 
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_SPARSE_EXT_DISABLED := false
-BOARD_BUILD_SYSTEM_ROOT_IMAGE := true
 
 # Properties
 BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED := true
@@ -104,5 +103,5 @@ BOARD_VNDK_VERSION := current
 TARGET_COPY_OUT_VENDOR := vendor
 PRODUCT_FULL_TREBLE_OVERRIDE := true
 
-# Match the SELinux policy version declared by stock (28.0)
-BOARD_SEPOLICY_VERS := 28.0
+# BOARD_SEPOLICY_VERS is set by the platform and is read-only on Android 15.
+# Building vendor policy from source must use the platform policy version.

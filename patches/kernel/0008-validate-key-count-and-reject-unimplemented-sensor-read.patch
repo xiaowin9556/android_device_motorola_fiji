@@ -1,0 +1,31 @@
+diff --git a/drivers/input/touchscreen/mediatek/tpd_button.c b/drivers/input/touchscreen/mediatek/tpd_button.c
+--- a/drivers/input/touchscreen/mediatek/tpd_button.c
++++ b/drivers/input/touchscreen/mediatek/tpd_button.c
+@@ -129,9 +129,13 @@
+ 
+ void tpd_button_setting(int keycnt, void *keys, void *keys_dim)
+ {
++	if (keycnt <= 0 || keycnt > TPD_VIRTUAL_KEY_MAX || !keys || !keys_dim) {
++		tpd_keycnt = 0;
++		return;
++	}
+ 	tpd_keycnt = keycnt;
+-	memcpy(tpd_keys, keys, keycnt * 4);
+-	memcpy(tpd_keys_dim, keys_dim, keycnt * 4 * 4);
++	memcpy(tpd_keys, keys, keycnt * sizeof(tpd_keys[0]));
++	memcpy(tpd_keys_dim, keys_dim, keycnt * sizeof(tpd_keys_dim[0]));
+ }
+ 
+ /* #endif */
+diff --git a/drivers/misc/mediatek/sensors-1.0/step_counter/stepsignhub/stepsignhub.c b/drivers/misc/mediatek/sensors-1.0/step_counter/stepsignhub/stepsignhub.c
+--- a/drivers/misc/mediatek/sensors-1.0/step_counter/stepsignhub/stepsignhub.c
++++ b/drivers/misc/mediatek/sensors-1.0/step_counter/stepsignhub/stepsignhub.c
+@@ -35,7 +35,7 @@
+ static struct step_chub_ipi_data obj_ipi_data;
+ static ssize_t show_step_cds_value(struct device_driver *ddri, char *buf)
+ {
+-	return snprintf(buf, PAGE_SIZE, "%s\n", buf);
++	return -EOPNOTSUPP;
+ }
+ 
+ static ssize_t store_trace_value(struct device_driver *ddri,
