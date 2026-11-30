@@ -166,6 +166,20 @@ jobs:
               raise SystemExit("FocalTech sysfs formatting target not found")
           source = source.replace(old, b"scnprintf(buf + count, PAGE_SIZE - count,")
           path.write_bytes(source)
+          path = Path("drivers/misc/mediatek/accdet/mt6357/accdet.c")
+          source = path.read_bytes()
+          start = source.index(b"static void cat_register(char *buf)")
+          end = source.index(b"static int dbug_thread(", start)
+          section = source[start:end]
+          old = b"strncat(buf, buf_temp, strlen(buf_temp));"
+          if section.count(old) != 11:
+              raise SystemExit("Unexpected accdet concatenation count")
+          section = section.replace(old, b"strlcat(buf, buf_temp, PAGE_SIZE);")
+          section = section.replace(b'strncat(buf, "ACCDET_EINT_IRQ:NO EINT configed.Error!!\\n", 64);', b'strlcat(buf, "ACCDET_EINT_IRQ:NO EINT configed.Error!!\\n", PAGE_SIZE);')
+          section = section.replace(b'strncat(buf, "ACCDET EINT:No configed.Error!!\\n", 64);', b'strlcat(buf, "ACCDET EINT:No configed.Error!!\\n", PAGE_SIZE);')
+          section = section.replace(b"sprintf(buf_temp,", b"scnprintf(buf_temp, sizeof(buf_temp),")
+          section = section.replace(b"char buf_temp[128] = { 0 };", b"char buf_temp[128] = { 0 };\n\tbuf[0] = '\\0';")
+          path.write_bytes(source[:start] + section + source[end:])
           PY
 
       - name: Build kernel and device trees
