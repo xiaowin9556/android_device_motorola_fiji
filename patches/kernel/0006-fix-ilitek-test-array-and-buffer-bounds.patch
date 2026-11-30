@@ -1,0 +1,209 @@
+diff --git a/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c b/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c
+--- a/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c
++++ b/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c
+@@ -668,13 +668,13 @@
+ 		goto out;
+ 	}
+ 
+-	memset(seq_item, 0, MP_TEST_ITEM * PARSER_MAX_KEY_NAME_LEN * sizeof(char));
++	memset(seq_item, 0, sizeof(seq_item));
+ 
+ 	while (true) {
+ 		banchmark_flag = 0;
+ 		empty_section = 0;
+ 		nodetype_flag = 0;
+-		if (g_ini_items > PARSER_MAX_KEY_NUM) {
++		if (g_ini_items >= PARSER_MAX_KEY_NUM) {
+ 			ILI_ERR("MAX_KEY_NUM: Out of length\n");
+ 			goto out;
+ 		}
+@@ -703,13 +703,13 @@
+ 		} else {
+ 			if (ini_buf[0] == M_CFG_SSL) {
+ 				ini_info[g_ini_items].section_len = n - 2;
+-				if (ini_info[g_ini_items].section_len > PARSER_MAX_KEY_NAME_LEN) {
++				if (ini_info[g_ini_items].section_len >= PARSER_MAX_KEY_NAME_LEN) {
+ 					ILI_ERR("MAX_KEY_NAME_LEN: Out Of Length\n");
+ 					ret = INI_ERR_OUT_OF_LINE;
+ 					goto out;
+ 				}
+ 
+-				if (scount > MAX_SECTION_NUM) {
++				if (scount >= MAX_SECTION_NUM) {
+ 					ILI_ERR("seq_item is over than its define (%d), abort\n", scount);
+ 					ret = INI_ERR_OUT_OF_LINE;
+ 					goto out;
+@@ -721,7 +721,7 @@
+ 				nodetype_flag = 0;
+ 				strncpy(seq_item[scount], tmpSectionName, PARSER_MAX_KEY_NAME_LEN);
+ 				scount++;
+-				ILI_DBG("Section Name: %s, Len: %d, offset = %d\n", seq_item[scount], n - 2, offset);
++				ILI_DBG("Section Name: %s, Len: %d, offset = %d\n", seq_item[scount - 1], n - 2, offset);
+ 				continue;
+ 			}
+ 		}
+@@ -3231,7 +3231,7 @@
+ 			/* result of each frame */
+ 			for (j = 0; j < get_frame_cont; j++) {
+ 				char frame_name[128] = {0};
+-				snprintf(frame_name, (CSV_FILE_SIZE - csv_len), "Frame %d", (j+1));
++				snprintf(frame_name, sizeof(frame_name), "Frame %d", (j+1));
+ 				mp_compare_cdc_show_result(i, &tItems[i].buf[(j*core_mp.frame_len)], csv, &csv_len, TYPE_NO_JUGE, max_threshold, min_threshold, frame_name, CSV_FILE_SIZE);
+ 			}
+ 		}
+@@ -3266,9 +3266,9 @@
+ 		}
+ 
+ 		if (lcm_on)
+-			snprintf(csv_name, (CSV_FILE_SIZE - csv_len), "%s/%s_%s.csv", CSV_LCM_ON_PATH, get_date_time_str(), ret_fail_name);
++			snprintf(csv_name, sizeof(csv_name), "%s/%s_%s.csv", CSV_LCM_ON_PATH, get_date_time_str(), ret_fail_name);
+ 		else
+-			snprintf(csv_name, (CSV_FILE_SIZE - csv_len), "%s/%s_%s.csv", CSV_LCM_OFF_PATH, get_date_time_str(), ret_fail_name);
++			snprintf(csv_name, sizeof(csv_name), "%s/%s_%s.csv", CSV_LCM_OFF_PATH, get_date_time_str(), ret_fail_name);
+ 	} else {
+ 		core_mp.final_result = MP_DATA_PASS;
+ 		ret = MP_DATA_PASS;
+@@ -3280,9 +3280,9 @@
+ 		}
+ 
+ 		if (lcm_on)
+-			snprintf(csv_name, (CSV_FILE_SIZE - csv_len), "%s/%s_%s.csv", CSV_LCM_ON_PATH, get_date_time_str(), ret_pass_name);
++			snprintf(csv_name, sizeof(csv_name), "%s/%s_%s.csv", CSV_LCM_ON_PATH, get_date_time_str(), ret_pass_name);
+ 		else
+-			snprintf(csv_name, (CSV_FILE_SIZE - csv_len), "%s/%s_%s.csv", CSV_LCM_OFF_PATH, get_date_time_str(), ret_pass_name);
++			snprintf(csv_name, sizeof(csv_name), "%s/%s_%s.csv", CSV_LCM_OFF_PATH, get_date_time_str(), ret_pass_name);
+ 	}
+ 
+ 	ILI_INFO("Open CSV : %s\n", csv_name);
+@@ -3657,15 +3657,15 @@
+ 		return;
+ 	}
+ 
+-	len += snprintf(buf + len, PAGE_SIZE - len, "CSV path: %s\n\n", csv_name);
++	len += scnprintf(buf + len, PAGE_SIZE - len, "CSV path: %s\n\n", csv_name);
+ 	for (seq = 0; seq < ri.count; seq++) {
+ 		i = ri.index[seq];
+ 		if (tItems[i].item_result == MP_DATA_FAIL) {
+ 			ILI_ERR("[%s] = FAIL\n", tItems[i].desp);
+-			len += snprintf(buf + len, PAGE_SIZE - len, "[%s] = FAIL\n", tItems[i].desp);
++			len += scnprintf(buf + len, PAGE_SIZE - len, "[%s] = FAIL\n", tItems[i].desp);
+ 		} else {
+ 			ILI_INFO("[%s] = PASS\n", tItems[i].desp);
+-			len += snprintf(buf + len, PAGE_SIZE - len, "[%s] = PASS\n", tItems[i].desp);
++			len += scnprintf(buf + len, PAGE_SIZE - len, "[%s] = PASS\n", tItems[i].desp);
+ 		}
+ 	}
+ 	ilits->mp_ret_len = len;
+@@ -3677,7 +3677,7 @@
+ 	char str[128] = {0};
+ 
+ 	ri.count = 0;
+-	memset(ri.index, 0x0, MP_TEST_ITEM);
++	memset(ri.index, 0, sizeof(ri.index));
+ 
+ 	for (i = 0; i < MAX_SECTION_NUM; i++) {
+ 		for (j = 0; j < MP_TEST_ITEM; j++) {
+@@ -3689,7 +3689,7 @@
+ 			if (tItems[j].run != 1 || tItems[j].lcm != lcm_on)
+ 				continue;
+ 
+-			if (ri.count > MP_TEST_ITEM) {
++			if (ri.count >= MP_TEST_ITEM) {
+ 				ILI_ERR("Test item(%d) is invaild, abort\n", ri.count);
+ 				return -EINVAL;
+ 			}
+diff --git a/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_node.c b/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_node.c
+--- a/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_node.c
++++ b/drivers/input/touchscreen/mediatek/ili9881x/ili9881x_node.c
+@@ -415,31 +415,28 @@
+ 	for (i = 4, index = 0; i < row * col * 2 + 4; i += 2, index++)
+ 		delta[index] = (data[i] << 8) + data[i + 1];
+ 
+-	len = snprintf(g_user_buf + size, PAGE_SIZE - len, "======== Deltadata ========\n");
++	len = scnprintf(g_user_buf, PAGE_SIZE - len, "======== Deltadata ========\n");
+ 	ILI_INFO("======== Deltadata ========\n");
+ 
+-	len += snprintf(g_user_buf + len, PAGE_SIZE - len,
++	len += scnprintf(g_user_buf + len, PAGE_SIZE - len,
+ 		"Header 0x%x ,Type %d, Length %d\n", data[0], data[1], (data[2] << 8) | data[3]);
+ 	ILI_INFO("Header 0x%x ,Type %d, Length %d\n", data[0], data[1], (data[2] << 8) | data[3]);
+ 
+ 	// print delta data
+ 	for (y = 0; y < row; y++) {
+-		len += snprintf(g_user_buf + len, PAGE_SIZE - len, "[%2d] ", (y+1));
++		len += scnprintf(g_user_buf + len, PAGE_SIZE - len, "[%2d] ", (y+1));
+ 		ILI_INFO("[%2d] ", (y+1));
+ 
+ 		for (x = 0; x < col; x++) {
+ 			int shift = y * col + x;
+-			len += snprintf(g_user_buf + len, PAGE_SIZE - len, "%5d", delta[shift]);
++			len += scnprintf(g_user_buf + len, PAGE_SIZE - len, "%5d", delta[shift]);
+ 			printk(KERN_CONT "%5d", delta[shift]);
+ 		}
+-		len += snprintf(g_user_buf + len, PAGE_SIZE - len, "\n");
++		len += scnprintf(g_user_buf + len, PAGE_SIZE - len, "\n");
+ 		printk(KERN_CONT "\n");
+ 	}
+ 
+-	if (copy_to_user(buf, g_user_buf, len))
+-		ILI_ERR("Failed to copy data to user space\n");
+-
+-	*pos += len;
++	len = simple_read_from_buffer(buf, size, pos, g_user_buf, len);
+ 
+ out:
+ 	mutex_unlock(&ilits->touch_mutex);
+@@ -513,31 +510,28 @@
+ 	for (i = 4, index = 0; i < row * col * 2 + 4; i += 2, index++)
+ 		rawdata[index] = (data[i] << 8) + data[i + 1];
+ 
+-	len = snprintf(g_user_buf, PAGE_SIZE, "======== RawData ========\n");
++	len = scnprintf(g_user_buf, PAGE_SIZE, "======== RawData ========\n");
+ 	ILI_INFO("======== RawData ========\n");
+ 
+-	len += snprintf(g_user_buf + len, PAGE_SIZE - len,
++	len += scnprintf(g_user_buf + len, PAGE_SIZE - len,
+ 			"Header 0x%x ,Type %d, Length %d\n", data[0], data[1], (data[2] << 8) | data[3]);
+ 	ILI_INFO("Header 0x%x ,Type %d, Length %d\n", data[0], data[1], (data[2] << 8) | data[3]);
+ 
+ 	// print raw data
+ 	for (y = 0; y < row; y++) {
+-		len += snprintf(g_user_buf + len, PAGE_SIZE - len, "[%2d] ", (y+1));
++		len += scnprintf(g_user_buf + len, PAGE_SIZE - len, "[%2d] ", (y+1));
+ 		ILI_INFO("[%2d] ", (y+1));
+ 
+ 		for (x = 0; x < col; x++) {
+ 			int shift = y * col + x;
+-			len += snprintf(g_user_buf + len, PAGE_SIZE - len, "%5d", rawdata[shift]);
++			len += scnprintf(g_user_buf + len, PAGE_SIZE - len, "%5d", rawdata[shift]);
+ 			printk(KERN_CONT "%5d", rawdata[shift]);
+ 		}
+-		len += snprintf(g_user_buf + len, PAGE_SIZE - len, "\n");
++		len += scnprintf(g_user_buf + len, PAGE_SIZE - len, "\n");
+ 		printk(KERN_CONT "\n");
+ 	}
+ 
+-	if (copy_to_user(buf, g_user_buf, len))
+-		ILI_ERR("Failed to copy data to user space\n");
+-
+-	*pos += len;
++	len = simple_read_from_buffer(buf, size, pos, g_user_buf, len);
+ 
+ out:
+ 	mutex_unlock(&ilits->touch_mutex);
+@@ -558,12 +552,9 @@
+ 	memset(g_user_buf, 0, USER_STR_BUFF * sizeof(unsigned char));
+ 
+ 	ili_ic_get_pc_counter(0);
+-	len = snprintf(g_user_buf, PAGE_SIZE, "pc = 0x%x, latch = 0x%x\n", ilits->fw_pc, ilits->fw_latch);
+-
+-	if (copy_to_user(buf, g_user_buf, len))
+-		ILI_ERR("Failed to copy data to user space\n");
+-
+-	*pos += len;
++	len = scnprintf(g_user_buf, PAGE_SIZE, "pc = 0x%x, latch = 0x%x\n", ilits->fw_pc, ilits->fw_latch);
++
++	len = simple_read_from_buffer(buf, size, pos, g_user_buf, len);
+ 	return len;
+ }
+ 

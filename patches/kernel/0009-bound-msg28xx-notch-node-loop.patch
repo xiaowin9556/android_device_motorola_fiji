@@ -1,0 +1,12 @@
+diff --git a/drivers/input/touchscreen/mediatek/msg28xx/new_mp_test/mp_main.c b/drivers/input/touchscreen/mediatek/msg28xx/new_mp_test/mp_main.c
+--- a/drivers/input/touchscreen/mediatek/msg28xx/new_mp_test/mp_main.c
++++ b/drivers/input/touchscreen/mediatek/msg28xx/new_mp_test/mp_main.c
+@@ -103,7 +103,7 @@
+ 	 mp_info("*** weight_notch_up=%d ***\n", weight_notch_up);
+ 	 mp_info("*** weight_notch_low=%d ***\n", weight_notch_low);
+     for (i = 0; i < length; i++) {
+-		for(j = 0; j < sizeof(notch_node); j++)
++		for(j = 0; j < ARRAY_SIZE(notch_node); j++)
+ 		{
+ 			if(i == notch_node[j])
+ 			{

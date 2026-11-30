@@ -38,6 +38,9 @@ jobs:
           sudo apt-get install -y bc bison flex gcc-aarch64-linux-gnu \
             libelf-dev libncurses5-dev libssl-dev make python3
 
+      - name: Check patched driver helpers
+        run: python3 device-tree/tests/test-driver-fixes.py kernel
+
       - name: Configure fiji_64 kernel
         working-directory: kernel
         run: make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- fiji_64_defconfig
@@ -134,7 +137,7 @@ jobs:
             -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member
         run: |
           set -o pipefail
-          make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs 2>&1 | tee build.log
+          make -k -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs 2>&1 | tee build.log
 
       - name: Save build diagnostics
         if: ${{ always() }}

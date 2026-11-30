@@ -57,3 +57,8 @@ are still specific to its Ubuntu build environment.
 ## Stock recovery layout
 
 The stock scatter table lists `boot_a` and `boot_b` but no standalone `recovery` partition. The ROM package includes `ramdisk-recovery.img`. Keep `BOARD_USES_RECOVERY_AS_BOOT := true` for this A/B layout; the `/recovery` line in the vendor fstab is not evidence of a dedicated partition.
+
+## Driver source review
+
+See [the driver review](docs/driver-review.md) for the expanded scan, confirmed
+fixes, reproducible host checks, and remaining validation limits.
