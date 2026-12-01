@@ -1,0 +1,82 @@
+name: Build Fiji TWRP with stock kernel
+
+on:
+  push:
+    branches: [twrp-stock29-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fiji-stock29-twrp-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Prepare Android build host
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential flex g++-multilib gcc-multilib gperf git git-lfs lib32z1-dev liblz4-tool libncurses5 libssl-dev libxml2-utils lzop rsync unzip xsltproc zip zlib1g-dev
+          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+          git config --global user.name 'github-actions[bot]'
+          mkdir -p "$RUNNER_TEMP/repo-bin" "$RUNNER_TEMP/android"
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo-bin/repo"
+          chmod +x "$RUNNER_TEMP/repo-bin/repo"
+          echo "$RUNNER_TEMP/repo-bin" >> "$GITHUB_PATH"
+          df -h "$RUNNER_TEMP"
+
+      - name: Sync the TWRP Android 9 source
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git -b twrp-9.0 --depth=1 --no-clone-bundle --no-repo-verify
+          repo sync -c -j8 --no-tags --no-clone-bundle --retry-fetches=3
+          repo manifest -r -o "$RUNNER_TEMP/twrp-source-manifest.xml"
+
+      - name: Stage Fiji device tree and verified upstream prebuilts
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          git init -q "$RUNNER_TEMP/fiji-reference"
+          git -C "$RUNNER_TEMP/fiji-reference" fetch --depth=1 https://github.com/twrpdtgen/android_device_motorola_fiji_64.git fa9aa0b42cdf84b05808fb961dfad62861c1245c
+          git -C "$RUNNER_TEMP/fiji-reference" checkout --detach FETCH_HEAD
+          cp -a "$GITHUB_WORKSPACE/ci/fiji-twrp/device" .
+          device=device/motorola/fiji_64
+          install -Dm644 "$RUNNER_TEMP/fiji-reference/prebuilt/kernel" "$device/prebuilt/kernel"
+          install -Dm644 "$RUNNER_TEMP/fiji-reference/prebuilt/dtbo.img" "$device/prebuilt/recovery-dtbo.img"
+          test "$(git hash-object "$device/prebuilt/recovery-dtbo.img")" = a88a91ce4692396a4e236497c2098e2c5db2017b
+          echo "413ca2a96f1297f2269276568012b7ff4542cddda92ba9569e83b40e7e9905e6  $device/prebuilt/kernel" | sha256sum -c -
+
+      - name: Build recovery as boot
+        working-directory: ${{ runner.temp }}/android
+        shell: bash
+        run: |
+          export ALLOW_MISSING_DEPENDENCIES=true
+          source build/envsetup.sh
+          lunch omni_fiji_64-eng
+          mka bootimage -j"$(nproc)"
+
+      - name: Validate boot image
+        working-directory: ${{ runner.temp }}/android
+        run: |
+          mkdir -p tools
+          cp "$GITHUB_WORKSPACE/ci/fiji-twrp/tools/verify_boot.py" tools/verify_fiji_boot.py
+          python3 tools/verify_fiji_boot.py out/target/product/fiji_64/boot.img
+          mkdir -p "$RUNNER_TEMP/fiji-build"
+          cp out/target/product/fiji_64/boot.img "$RUNNER_TEMP/fiji-build/twrp-fiji-stock29-test.img"
+          cp "$RUNNER_TEMP/twrp-source-manifest.xml" "$RUNNER_TEMP/fiji-build/"
+          cd "$RUNNER_TEMP/fiji-build"
+          sha256sum twrp-fiji-stock29-test.img > SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: fiji-stock29-twrp-offline-validated
+          path: ${{ runner.temp }}/fiji-build/
+          if-no-files-found: error

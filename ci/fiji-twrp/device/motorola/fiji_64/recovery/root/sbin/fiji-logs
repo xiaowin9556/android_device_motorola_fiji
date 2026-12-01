@@ -1,0 +1,105 @@
+#!/sbin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Capture previous-boot records in RAM; export only to mounted external media.
+PATH=/sbin:/system/bin:/system/xbin:/usr/bin:/bin
+export PATH
+umask 077
+PSTORE=/sys/fs/pstore
+STATE=/tmp/fiji-bootlogs
+MOUNTS=/proc/mounts
+SDCARD=/external_sd
+USB=/usb_otg
+
+capture() {
+    mkdir -p "$STATE" || return 1
+    # Never replace the first snapshot during this recovery session.
+    [ ! -d "$STATE/previous-boot" ] || return 0
+    mkdir "$STATE/capture-lock" 2>/dev/null || return 1
+    stage="$STATE/capture-$$"
+    mkdir "$stage" || { rmdir "$STATE/capture-lock"; return 1; }
+    mkdir "$stage/pstore" || return 1
+    count=0
+    failed=0
+    for record in "$PSTORE"/*; do
+        [ -f "$record" ] || continue
+        [ ! -L "$record" ] || continue
+        if cp "$record" "$stage/pstore/"; then
+            count=$((count + 1))
+        else
+            failed=$((failed + 1))
+        fi
+    done
+    {
+        echo 'Previous-boot pstore snapshot; files may be empty/unavailable.'
+        echo "records_copied=$count"
+        echo "copy_failures=$failed"
+        if awk -v p="$PSTORE" '$2 == p && $3 == "pstore" { found=1 } END { exit !found }' "$MOUNTS"; then
+            echo 'pstore_mounted=yes'
+        else
+            echo 'pstore_mounted=no'
+        fi
+        echo 'Capture time (recovery clock may be inaccurate):'
+        date -u
+        echo 'Recovery boot ID:'
+        cat /proc/sys/kernel/random/boot_id 2>/dev/null
+        echo 'Kernel running the recovery (not the previous boot):'
+        uname -a
+    } > "$stage/capture-status.txt"
+    if ! mv "$stage" "$STATE/previous-boot"; then
+        rmdir "$STATE/capture-lock"
+        return 1
+    fi
+    rmdir "$STATE/capture-lock"
+    [ "$failed" -eq 0 ]
+}
+
+export_logs() {
+    dest=$1
+    case "$dest" in
+        "$SDCARD"|"$USB") ;;
+        *) echo "Use: fiji-logs export $SDCARD (or $USB)" >&2; return 2 ;;
+    esac
+    # Do not write into a mountpoint directory on the recovery RAM filesystem.
+    if ! awk -v p="$dest" '$2 == p && $4 ~ /(^|,)rw(,|$)/ { found=1 } END { exit !found }' "$MOUNTS"; then
+        echo "Mount $dest read/write in TWRP first; nothing exported." >&2
+        return 1
+    fi
+    if [ ! -d "$STATE/previous-boot" ]; then
+        capture || return 1
+    fi
+    stamp=$(date -u +%Y%m%d-%H%M%S)
+    target="$dest/Fiji-bootlogs-$stamp-$$"
+    mkdir "$target" || return 1
+    # A failure leaves a clearly marked partial directory for inspection.
+    echo 'Export incomplete' > "$target/INCOMPLETE.txt" || return 1
+    cp -R "$STATE/previous-boot" "$target/" || return 1
+    mkdir "$target/current-recovery-session" || return 1
+    dmesg > "$target/current-recovery-session/dmesg.txt" 2>&1
+    if [ -f /tmp/recovery.log ]; then
+        cp /tmp/recovery.log "$target/current-recovery-session/recovery.log" || return 1
+    fi
+    {
+        echo 'previous-boot/: original pstore snapshot from this recovery session.'
+        echo 'current-recovery-session/: logs from the recovery kernel/session.'
+        echo 'Check previous-boot/capture-status.txt for missing/failed records.'
+        echo 'No pstore records were removed. No block device was written.'
+    } > "$target/README.txt" || return 1
+    rm "$target/INCOMPLETE.txt" || return 1
+    sync || return 1
+    echo "Saved: $target"
+    cat "$target/previous-boot/capture-status.txt"
+}
+
+case "${1:-status}" in
+    capture) capture ;;
+    export) export_logs "${2:-}" ;;
+    status)
+        if [ -f "$STATE/previous-boot/capture-status.txt" ]; then
+            cat "$STATE/previous-boot/capture-status.txt"
+        else
+            echo 'No snapshot yet.'
+            exit 1
+        fi
+        ;;
+    *) echo 'Use: fiji-logs {capture|status|export /external_sd|export /usb_otg}' >&2; exit 2 ;;
+esac

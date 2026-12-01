@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Physical A/B partitions. Keep system/vendor/product read-only for bring-up.
+/system_root ext4 /dev/block/platform/bootdevice/by-name/system flags=slotselect;display="System";backup=1;fsflags=ro
+/vendor ext4 /dev/block/platform/bootdevice/by-name/vendor flags=slotselect;display="Vendor";backup=1;fsflags=ro
+/product ext4 /dev/block/platform/bootdevice/by-name/product flags=slotselect;display="Product";backup=1;fsflags=ro
+# FBE decryption is not validated. External storage is used for boot logs.
+/data f2fs /dev/block/platform/bootdevice/by-name/userdata flags=display="Data";backup=1
+/boot emmc /dev/block/platform/bootdevice/by-name/boot flags=slotselect;display="Boot";backup=1
+# Candidate removable devices; enumeration must be checked on real hardware.
+/external_sd auto /dev/block/mmcblk1p1 /dev/block/mmcblk1 flags=display="MicroSD";storage;removable;backup=0
+/usb_otg auto /dev/block/sda1 /dev/block/sda flags=display="USB OTG";storage;removable;backup=0
