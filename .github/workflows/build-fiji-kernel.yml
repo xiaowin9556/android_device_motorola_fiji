@@ -219,15 +219,36 @@ jobs:
           cat out/build-errors.log
           exit "$build_status"
 
+      - name: Package fiji device tree overlay
+        working-directory: kernel
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          overlay = Path("out/arch/arm64/boot/dts/mediatek/fiji_64.dtb").read_bytes()
+          if overlay[:4] != bytes.fromhex("d00dfeed"):
+              raise SystemExit("Invalid Fiji overlay magic")
+          if struct.unpack_from(">I", overlay, 4)[0] != len(overlay):
+              raise SystemExit("Invalid Fiji overlay size")
+          total = 64 + len(overlay)
+          if total > 8388608:
+              raise SystemExit("DTBO exceeds stock partition size")
+          header = struct.pack(">8I", 0xd7b7ab1e, total, 32, 32, 1, 32, 2048, 0)
+          entry = struct.pack(">8I", len(overlay), 64, 0, 0, 0, 0, 0, 0)
+          Path("out/arch/arm64/boot/dtbo.img").write_bytes(header + entry + overlay)
+          PY
+
       - name: Save build outputs
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: fiji_64-kernel-Pie-9-release-POES
+          include-hidden-files: true
           if-no-files-found: error
           path: |
             kernel/out/arch/arm64/boot/Image
             kernel/out/arch/arm64/boot/Image.gz
+            kernel/out/arch/arm64/boot/dtbo.img
             kernel/out/arch/arm64/boot/Image.gz-dtb
             kernel/out/arch/arm64/boot/dts/mediatek/*.dtb
             kernel/out/.config
