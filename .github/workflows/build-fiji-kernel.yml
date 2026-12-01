@@ -119,6 +119,8 @@ jobs:
           from pathlib import Path
           
           patches = [
+              ["drivers/misc/mediatek/base/power/cm_mgr_v1/mtk_cm_mgr.c","memset(count_ack, 0, ARRAY_SIZE(count_ack));","memset(count_ack, 0, sizeof(count_ack));"],
+              ["drivers/misc/mediatek/base/power/cm_mgr_v1/mtk_cm_mgr.c","memset(max_load, 0, ARRAY_SIZE(count_ack));","memset(max_load, 0, sizeof(max_load));"],
               ["drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c","memset(ri.index, 0x0, MP_TEST_ITEM);","memset(ri.index, 0, sizeof(ri.index));"],
               ["drivers/input/touchscreen/mediatek/ili9881x/ili9881x_mp.c","if (ri.count > MP_TEST_ITEM) {","if (ri.count >= MP_TEST_ITEM) {"],
               ["drivers/input/touchscreen/mediatek/focaltech_touch/focaltech_test/focaltech_test_ini.c","if  ((cs == '\\0') || (ct == '\\0'))","if ((cs == NULL) || (ct == NULL))"],
@@ -199,7 +201,12 @@ jobs:
         working-directory: kernel
         run: |
           set -o pipefail
-          KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation -Wno-error=packed-not-aligned -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member -Wno-error=zero-length-bounds" make -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs 2>&1 | tee out/build.log
+          set +e
+          KCFLAGS="-Wno-error=array-bounds -Wno-error=maybe-uninitialized -Wno-error=stringop-truncation -Wno-error=packed-not-aligned -Wno-error=builtin-declaration-mismatch -Wno-error=address-of-packed-member -Wno-error=zero-length-bounds" make -k -j2 O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- Image.gz-dtb dtbs 2>&1 | tee out/build.log
+          build_status=${PIPESTATUS[0]}
+          grep -nE "error:|fatal error:|undefined reference|No rule to make target|Error [0-9]" out/build.log > out/build-errors.log || true
+          cat out/build-errors.log
+          exit "$build_status"
 
       - name: Save build outputs
         if: always()
@@ -214,3 +221,4 @@ jobs:
             kernel/out/arch/arm64/boot/dts/mediatek/*.dtb
             kernel/out/.config
             kernel/out/build.log
+            kernel/out/build-errors.log
