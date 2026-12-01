@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: fiji-stock29-twrp-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -25,10 +25,11 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential flex g++-multilib gcc-multilib gperf git git-lfs lib32z1-dev liblz4-tool libncurses5 libssl-dev libxml2-utils lzop rsync unzip xsltproc zip zlib1g-dev
+          sudo apt-get install -y bc bison build-essential flex g++-multilib gcc-multilib gperf git git-lfs lib32z1-dev liblz4-tool libncurses5 libssl-dev libxml2-utils lzop python2 rsync unzip xsltproc zip zlib1g-dev
           git config --global user.email 'github-actions[bot]@users.noreply.github.com'
           git config --global user.name 'github-actions[bot]'
-          mkdir -p "$RUNNER_TEMP/repo-bin" "$RUNNER_TEMP/android"
+          mkdir -p "$RUNNER_TEMP/repo-bin" "$RUNNER_TEMP/android" "$RUNNER_TEMP/legacy-python"
+          ln -s "$(command -v python2)" "$RUNNER_TEMP/legacy-python/python"
           curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o "$RUNNER_TEMP/repo-bin/repo"
           chmod +x "$RUNNER_TEMP/repo-bin/repo"
           echo "$RUNNER_TEMP/repo-bin" >> "$GITHUB_PATH"
@@ -37,7 +38,7 @@ jobs:
       - name: Sync the TWRP Android 9 source
         working-directory: ${{ runner.temp }}/android
         run: |
-          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git -b twrp-9.0 --depth=1 --no-clone-bundle --no-repo-verify
+          repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni.git -b twrp-9.0 --depth=1 --no-clone-bundle
           repo sync -c -j8 --no-tags --no-clone-bundle --retry-fetches=3
           repo manifest -r -o "$RUNNER_TEMP/twrp-source-manifest.xml"
 
@@ -58,6 +59,7 @@ jobs:
         working-directory: ${{ runner.temp }}/android
         shell: bash
         run: |
+          export PATH="$RUNNER_TEMP/legacy-python:$PATH"
           export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
           lunch omni_fiji_64-eng
