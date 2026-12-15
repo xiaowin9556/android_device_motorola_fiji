@@ -16,6 +16,6 @@ PRODUCT_SHIPPING_API_LEVEL := 28
 PRODUCT_EXTRA_VNDK_VERSIONS += 28
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
-    PRIVATE_BUILD_DESC="fiji-user 9 POES29.288-60-6-1-15 66fed:user/release-keys"
+    BuildDesc="fiji-user 9 POES29.288-60-6-1-15 66fed:user/release-keys"
 
 BUILD_FINGERPRINT := motorola/fiji_64/fiji:9/POES29.288-60-6-1-15/66fed:user/release-keys
