@@ -68,12 +68,12 @@ BOARD_VENDORIMAGE_PARTITION_SIZE := 838860800
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_PRODUCTIMAGE_PARTITION_SIZE := 262144000
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
+TARGET_COPY_OUT_PRODUCT := product
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := boot system vendor product
 
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_SPARSE_EXT_DISABLED := false
-BOARD_BUILD_SYSTEM_ROOT_IMAGE := true
 
 # Properties
 BOARD_PROPERTY_OVERRIDES_SPLIT_ENABLED := true
@@ -105,5 +105,11 @@ BOARD_VNDK_VERSION := current
 TARGET_COPY_OUT_VENDOR := vendor
 PRODUCT_FULL_TREBLE_OVERRIDE := true
 
-# Match the SELinux policy version declared by stock (28.0)
-BOARD_SEPOLICY_VERS := 28.0
+# Prebuilt ELF files
+# Stock blobs and kernel modules are installed through PRODUCT_COPY_FILES.
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+
+# VINTF
+# Extracted from stock by extract-files.py, which drops the stock sepolicy version
+# so that assemble_vintf can fill in the platform one.
+DEVICE_MANIFEST_FILE := vendor/motorola/fiji/proprietary/vendor/etc/vintf/manifest.xml
